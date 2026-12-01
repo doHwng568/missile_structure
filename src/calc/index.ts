@@ -19,7 +19,13 @@ export function calculateRocketDesign(
   const massCg = calculateDesignMassAndCg(design);
   const stability = calculateStability(wing, massCg, design.balance);
   const performance = calculatePerformance(design.fuselage, wing, massCg, design.propulsion);
-  const suggestions = calculateBalanceSuggestions(design, massCg, stability, ballastTargetXMm);
+  const suggestions = calculateBalanceSuggestions(
+    design,
+    massCg,
+    stability,
+    ballastTargetXMm,
+    wing,
+  );
   const finLeXMm = resolveFinLeX(design.fin, design.wing);
   const finCgXMm = resolveFinCgX(design.fin, design.wing);
 
@@ -34,6 +40,7 @@ export function calculateRocketDesign(
   };
 }
 
+export * from './autoDesign.ts';
 export * from './geometry.ts';
 export * from './mass.ts';
 export * from './math.ts';

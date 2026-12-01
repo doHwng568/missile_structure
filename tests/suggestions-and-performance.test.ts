@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { calculateRocketDesign } from '../src/calc/index.ts';
-import { applyBallastSuggestion, applyComponentMoveSuggestion } from '../src/calc/suggestions.ts';
+import {
+  applyBallastSuggestion,
+  applyCombinedBalancePlan,
+  applyComponentMoveSuggestion,
+  calculateRocketDesign,
+  generateAutoSizedDesign,
+} from '../src/calc/index.ts';
 import { createSampleRocketDesign } from '../src/model/defaults.ts';
+import { validateDesign } from '../src/model/validate.ts';
 
 describe('Balance suggestions and performance calculations', () => {
   it('computes Δx for movable component and reaches exact target CG after applying', () => {
@@ -35,12 +41,6 @@ describe('Balance suggestions and performance calculations', () => {
     ];
     design.balance.cgTargetPercentMac = 20;
 
-    // Tính tay:
-    // Tổng M = 300g, x_CG_current = (100*300 + 100*500 + 100*450) / 300 = 125000 / 300 = 416.6667 mm
-    // Wing: x_MAC_LE = 300 + 83.3333 = 383.3333 mm, MAC = 216.6667 mm
-    // Target CG @ 20% MAC = 383.3333 + 0.2 * 216.6667 = 426.6667 mm
-    // Δx = (426.6667 - 416.6667) * 300 / 100 = +30.00 mm (về đuôi)
-    // Vị trí mới = 450 + 30 = 480 mm
     const initial = calculateRocketDesign(design);
     expect(Math.abs(initial.massCg.cgXMm - 416.67)).toBeLessThanOrEqual(0.01);
     expect(Math.abs(initial.stability.targetCgXMm - 426.67)).toBeLessThanOrEqual(0.01);
@@ -63,10 +63,66 @@ describe('Balance suggestions and performance calculations', () => {
     expect(Math.abs((afterApply.stability.cgPercentMac ?? 0) - 20)).toBeLessThanOrEqual(0.01);
   });
 
+  it('flags out-of-bounds moves, clamps safely inside L=830, and solves combined multi-component plan', () => {
+    const design = createSampleRocketDesign();
+    // Tình huống thực tế của người dùng: nâng L = 830, dời cánh gần đuôi (xWingRoot = 555)
+    // trong khi Pin vẫn còn ở 540 mm -> một mình Pin cần vượt quá 830 mm.
+    design.fuselage.lengthMm = 830;
+    design.wing.xWingRootMm = 555;
+    const calc = calculateRocketDesign(design);
+
+    const lipoMove = calc.suggestions.componentMoves.find((m) => m.componentId === 'comp-lipo');
+    expect(lipoMove).toBeDefined();
+    expect(lipoMove!.suggestedXMm).toBeGreaterThan(830);
+    expect(lipoMove!.fitsInFuselage).toBe(false);
+    expect(lipoMove!.clampedXMm).toBeLessThanOrEqual(830 - 72 / 2);
+
+    // Khi áp dụng chế độ kẹp giới hạn, Pin không bao giờ vượt ra ngoài thân
+    const clampedDesign = applyComponentMoveSuggestion(design, lipoMove!, true);
+    const clampedLipo = clampedDesign.components.find((c) => c.id === 'comp-lipo');
+    expect(clampedLipo!.xMm).toBeLessThanOrEqual(794);
+
+    // Phương án phối hợp giữ toàn bộ bước trong thân và tiến sát/đạt mục tiêu
+    const plan = calc.suggestions.combinedPlan;
+    expect(plan.steps.length).toBeGreaterThan(0);
+    for (const step of plan.steps) {
+      const comp = design.components.find((c) => c.id === step.componentId)!;
+      expect(step.toXMm).toBeGreaterThanOrEqual(comp.lengthMm / 2);
+      expect(step.toXMm).toBeLessThanOrEqual(830 - comp.lengthMm / 2);
+    }
+
+    const appliedPlan = applyCombinedBalancePlan(design, plan, true);
+    const afterPlan = calculateRocketDesign(appliedPlan);
+    expect(Math.abs(afterPlan.massCg.cgXMm - afterPlan.stability.targetCgXMm)).toBeLessThanOrEqual(
+      0.25,
+    );
+  });
+
+  it('auto-designs valid, balanced delta rocket parameters when only L=830 and D=85 are specified', () => {
+    const base = createSampleRocketDesign();
+    base.fuselage.lengthMm = 830;
+    base.fuselage.diameterMm = 85;
+
+    const autoDesign = generateAutoSizedDesign(base, { repositionComponents: true });
+    const issues = validateDesign(autoDesign);
+    const errors = issues.filter((i) => i.severity === 'error');
+    expect(errors).toHaveLength(0);
+
+    expect(autoDesign.wing.spanMm).toBeGreaterThan(550);
+    expect(autoDesign.wing.rootChordMm).toBeGreaterThan(280);
+    expect(autoDesign.wing.xWingRootMm + autoDesign.wing.rootChordMm).toBeLessThan(
+      autoDesign.fuselage.lengthMm,
+    );
+
+    const calc = calculateRocketDesign(autoDesign);
+    expect(calc.stability.rating).toBe('stable');
+    expect(calc.stability.inRecommendedRange).toBe(true);
+    expect((calc.performance.thrustToWeight ?? 0) >= 1.1).toBe(true);
+  });
+
   it('flags "không đủ chỗ" when suggested move goes outside fuselage bounds', () => {
     const design = createSampleRocketDesign();
     design.fuselage.lengthMm = 650;
-    // Pin quá nhẹ đặt ở giữa đòi hỏi dời ra ngoài thân
     design.components = [
       {
         id: 'tiny-rx',
@@ -98,7 +154,6 @@ describe('Balance suggestions and performance calculations', () => {
 
   it('computes counterweight mass at nose and hits exact target CG after applying ballast', () => {
     const design = createSampleRocketDesign();
-    // Mặc định preset mẫu có pin đặt hơi lùi -> nặng đuôi so với 20% MAC
     const before = calculateRocketDesign(design, 25);
     expect(before.suggestions.ballast.feasible).toBe(true);
     expect((before.suggestions.ballast.requiredMassG ?? 0) > 0).toBe(true);
@@ -111,7 +166,6 @@ describe('Balance suggestions and performance calculations', () => {
 
   it('detects impossible nose ballast when aircraft is already nose-heavy', () => {
     const design = createSampleRocketDesign();
-    // Kéo pin về sát mũi cho nặng mũi hẳn
     const lipo = design.components.find((c) => c.id === 'comp-lipo');
     if (lipo) lipo.xMm = 100;
 
@@ -124,17 +178,13 @@ describe('Balance suggestions and performance calculations', () => {
     const design = createSampleRocketDesign();
     const calcG = calculateRocketDesign(design);
 
-    // Sample preset: M = 348 g, S = 8.5 dm² -> WL = 40.94 g/dm²
     expect(Math.abs(calcG.massCg.totalMassG - 348)).toBeLessThanOrEqual(0.01);
     expect(Math.abs((calcG.performance.wingLoadingGPerDm2 ?? 0) - 40.94)).toBeLessThanOrEqual(0.02);
     expect(calcG.performance.wingLoadingLevel).toBe('normal');
-    // T = 450g -> T/M = 1.293
     expect(Math.abs((calcG.performance.thrustToWeight ?? 0) - 1.293)).toBeLessThanOrEqual(0.01);
     expect(calcG.performance.thrustToWeightLevel).toBe('good');
-    // Stall speed ~ 9.05 m/s
     expect(Math.abs((calcG.performance.stallSpeedMs ?? 0) - 9.05)).toBeLessThanOrEqual(0.05);
 
-    // Test Newton conversion: 4.41299 N == 450 g
     const designN = createSampleRocketDesign();
     designN.propulsion.thrustUnit = 'N';
     designN.propulsion.thrustValue = 4.4129925;

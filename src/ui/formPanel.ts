@@ -42,6 +42,7 @@ export function createFormPanel(
   initialDesign: RocketDesign,
   text: LocaleStrings,
   onDesignChange: (mutator: (draft: RocketDesign) => void) => void,
+  onAutoDesign?: (repositionComponents: boolean) => void,
 ): FormPanelController {
   const root = createEl('div', { className: 'form-panel' });
 
@@ -277,6 +278,41 @@ export function createFormPanel(
       },
     }),
   );
+
+  if (onAutoDesign) {
+    const autoCard = createEl('div', { className: 'auto-design-card' });
+    const autoTitle = createEl('div', {
+      className: 'auto-design-title',
+      text: text.fields.autoDesignTitle,
+    });
+    const autoHint = createEl('p', {
+      className: 'field-hint',
+      text: text.fields.autoDesignHint,
+    });
+    const autoCheckId = 'auto-design-reposition';
+    const autoCheckWrap = createEl('label', {
+      className: 'checkbox-field',
+      attrs: { for: autoCheckId },
+    });
+    const autoCheck = createEl('input', {
+      attrs: { id: autoCheckId, name: autoCheckId, type: 'checkbox' },
+    });
+    autoCheck.checked = true;
+    autoCheckWrap.append(
+      autoCheck,
+      createEl('span', { text: text.fields.autoDesignIncludeLayout }),
+    );
+    const autoBtn = createEl('button', {
+      className: 'btn btn-primary btn-sm',
+      text: text.fields.autoDesignBtn,
+      attrs: { type: 'button' },
+    });
+    autoBtn.addEventListener('click', () => {
+      onAutoDesign(autoCheck.checked);
+    });
+    autoCard.append(autoTitle, autoHint, autoCheckWrap, autoBtn);
+    secFuselage.body.appendChild(autoCard);
+  }
 
   // --- Nhóm 2: Cánh delta ---
   const secWing = createSection(text.sections.wing, true);
@@ -617,7 +653,7 @@ export function createFormPanel(
     createNumberField({
       id: 'ballast-mass',
       label: text.fields.ballastMass,
-      step: '1',
+      step: 'any',
       min: '0',
       getValue: (d) => d.ballast.massG,
       isDisabled: (d) => !d.ballast.enabled,
@@ -628,7 +664,7 @@ export function createFormPanel(
     createNumberField({
       id: 'ballast-x',
       label: text.fields.ballastX,
-      step: '1',
+      step: 'any',
       min: '0',
       getValue: (d) => d.ballast.xMm,
       isDisabled: (d) => !d.ballast.enabled,

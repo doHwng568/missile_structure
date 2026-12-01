@@ -1,5 +1,6 @@
 import type {
   BallastSuggestion,
+  CombinedBalancePlan,
   FullCalculationResult,
   MoveComponentSuggestion,
   RocketDesign,
@@ -14,13 +15,15 @@ export interface SuggestionsPanelController {
 }
 
 /**
- * Hiển thị bảng gợi ý dời linh kiện và tính toán đối trọng để đưa CG về điểm mục tiêu.
+ * Hiển thị bảng gợi ý dời từng linh kiện (kèm giới hạn thân an toàn),
+ * phương án phối hợp nhiều linh kiện trong thân và tính toán đối trọng.
  */
 export function createSuggestionsPanel(
   initialBallastXMm: number,
   text: LocaleStrings,
   handlers: {
-    onApplyMove: (suggestion: MoveComponentSuggestion) => void;
+    onApplyMove: (suggestion: MoveComponentSuggestion, clampToSafeBounds: boolean) => void;
+    onApplyCombinedPlan: (plan: CombinedBalancePlan, includeBallast: boolean) => void;
     onApplyBallast: (ballast: BallastSuggestion) => void;
     onBallastXChange: (xMm: number) => void;
     onUndo: () => void;
@@ -42,6 +45,7 @@ export function createSuggestionsPanel(
   header.append(titleEl, rightHeader);
 
   const movesContainer = createEl('div', { className: 'suggestions-moves' });
+  const combinedContainer = createEl('div', { className: 'combined-plan-box' });
 
   // Khối đối trọng có ô nhập ổn định không bị dựng lại khi đang gõ
   const ballastBox = createEl('div', { className: 'ballast-suggestion-box' });
@@ -90,7 +94,7 @@ export function createSuggestionsPanel(
   ballastResultRow.append(ballastText, ballastApplyBtn);
   ballastBox.append(ballastTitle, ballastControls, ballastResultRow);
 
-  section.append(header, movesContainer, ballastBox);
+  section.append(header, movesContainer, combinedContainer, ballastBox);
 
   function formatMoveDescription(move: MoveComponentSuggestion): string {
     const absDelta = Math.abs(move.deltaXMm);
@@ -132,13 +136,24 @@ export function createSuggestionsPanel(
       const tr = createEl('tr');
 
       const fitCell = createEl('td');
+      const isOk = move.fitsInFuselage && move.fitsSafeBounds;
       fitCell.appendChild(
         createEl('span', {
-          className: `badge ${move.fitsInFuselage ? 'tone-green' : 'tone-red'}`,
-          text: move.fitsInFuselage ? text.suggestions.fitOk : text.suggestions.fitOutOfBounds,
+          className: `badge ${isOk ? 'tone-green' : 'tone-red'}`,
+          text: isOk ? text.suggestions.fitOk : text.suggestions.fitOutOfBounds,
         }),
       );
-      if (move.narrowNoseWarning) {
+      if (!isOk) {
+        fitCell.appendChild(
+          createEl('div', {
+            className: 'mini-warn',
+            text: `${text.suggestions.fitSafeBoundsNote}: ${formatNum(move.safeMinXMm, 0)}–${formatNum(
+              move.safeMaxXMm,
+              0,
+            )} mm`,
+          }),
+        );
+      } else if (move.narrowNoseWarning) {
         fitCell.appendChild(
           createEl('div', {
             className: 'mini-warn',
@@ -147,14 +162,33 @@ export function createSuggestionsPanel(
         );
       }
 
+      const newXCell = createEl('td');
+      if (isOk || move.direction === 'aligned') {
+        newXCell.textContent = `${formatNum(move.suggestedXMm, 1)} mm`;
+      } else {
+        newXCell.append(
+          createEl('div', {
+            className: 'out-of-bounds-val',
+            text: `Cần ${formatNum(move.suggestedXMm, 1)} mm`,
+          }),
+          createEl('div', {
+            className: 'clamped-val',
+            text: `Tối đa trong thân: ${formatNum(move.clampedXMm, 1)} mm`,
+          }),
+        );
+      }
+
       const applyBtn = createEl('button', {
-        className: 'btn btn-primary btn-xs',
-        text: text.suggestions.applyBtn,
+        className: `btn ${isOk ? 'btn-primary' : 'btn-secondary'} btn-xs`,
+        text: isOk
+          ? text.suggestions.applyBtn
+          : `${text.suggestions.applyClampedBtn} (${formatNum(move.clampedXMm, 0)})`,
         attrs: { type: 'button' },
       });
-      applyBtn.disabled = move.direction === 'aligned';
+      const alreadyAtClamped = !isOk && Math.abs(move.currentXMm - move.clampedXMm) <= 0.1;
+      applyBtn.disabled = move.direction === 'aligned' || alreadyAtClamped;
       applyBtn.addEventListener('click', () => {
-        handlers.onApplyMove(move);
+        handlers.onApplyMove(move, !isOk);
       });
 
       tr.append(
@@ -169,7 +203,7 @@ export function createSuggestionsPanel(
                 : '',
           text: formatMoveDescription(move),
         }),
-        createEl('td', { text: `${formatNum(move.suggestedXMm, 1)} mm` }),
+        newXCell,
         fitCell,
         createEl('td', { className: 'cell-center' }, [applyBtn]),
       );
@@ -179,6 +213,116 @@ export function createSuggestionsPanel(
     table.appendChild(tbody);
     tableWrap.appendChild(table);
     movesContainer.appendChild(tableWrap);
+  }
+
+  function renderCombinedPlan(calc: FullCalculationResult): void {
+    clearEl(combinedContainer);
+    const plan = calc.suggestions.combinedPlan;
+    const moves = calc.suggestions.componentMoves;
+    if (moves.length === 0) {
+      return;
+    }
+
+    combinedContainer.appendChild(
+      createEl('h3', { className: 'subsection-title', text: text.suggestions.combinedTitle }),
+    );
+
+    if (calc.suggestions.cgDeltaMm !== null && Math.abs(calc.suggestions.cgDeltaMm) <= 0.1) {
+      combinedContainer.appendChild(
+        createEl('div', {
+          className: 'status-ok-banner',
+          text: text.suggestions.combinedNoMoveNeeded,
+        }),
+      );
+      return;
+    }
+
+    if (plan.steps.length === 0) {
+      combinedContainer.appendChild(
+        createEl('p', {
+          className: 'empty-hint tone-yellow-text',
+          text: text.suggestions.combinedCannotImprove,
+        }),
+      );
+      return;
+    }
+
+    const list = createEl('ul', { className: 'combined-steps-list' });
+    for (const step of plan.steps) {
+      const dir = step.deltaXMm < 0 ? text.suggestions.dirForward : text.suggestions.dirAft;
+      list.appendChild(
+        createEl('li', {
+          text: `${step.componentName} (${formatNum(step.massG, 0)} g): ${formatNum(
+            step.fromXMm,
+            1,
+          )} mm → ${formatNum(step.toXMm, 1)} mm (dời ${formatNum(Math.abs(step.deltaXMm), 1)} mm ${dir})`,
+        }),
+      );
+    }
+    combinedContainer.appendChild(list);
+
+    const footer = createEl('div', { className: 'ballast-result-row' });
+    const summarySpan = createEl('span', { className: 'ballast-summary-text' });
+
+    if (plan.reachesTargetWithoutBallast) {
+      summarySpan.textContent = text.suggestions.combinedReachOk;
+      summarySpan.className = 'ballast-summary-text tone-green-text';
+      const applyPlanBtn = createEl('button', {
+        className: 'btn btn-primary btn-sm',
+        text: text.suggestions.combinedApplyBtn,
+        attrs: { type: 'button' },
+      });
+      applyPlanBtn.addEventListener('click', () => {
+        handlers.onApplyCombinedPlan(plan, false);
+      });
+      footer.append(summarySpan, applyPlanBtn);
+    } else {
+      const pctText =
+        plan.achievedCgPercentMac !== null
+          ? `${formatNum(plan.achievedCgPercentMac, 1)}% MAC (${formatNum(plan.achievedCgXMm, 1)} mm)`
+          : `${formatNum(plan.achievedCgXMm, 1)} mm`;
+      const bal = plan.remainingBallast;
+      if (bal && bal.feasible && bal.requiredMassG !== null) {
+        summarySpan.textContent = `${text.suggestions.combinedPartialPrefix} ${pctText} • Còn thiếu ${formatNum(
+          bal.requiredMassG,
+          1,
+        )} g đối trọng tại x=${formatNum(bal.targetXMm, 0)} mm`;
+        summarySpan.className = 'ballast-summary-text tone-yellow-text';
+
+        const btnGroup = createEl('div', { className: 'btn-group' });
+        const applyMovesOnlyBtn = createEl('button', {
+          className: 'btn btn-secondary btn-sm',
+          text: text.suggestions.combinedApplyBtn,
+          attrs: { type: 'button' },
+        });
+        applyMovesOnlyBtn.addEventListener('click', () => {
+          handlers.onApplyCombinedPlan(plan, false);
+        });
+        const applyWithBallastBtn = createEl('button', {
+          className: 'btn btn-primary btn-sm',
+          text: text.suggestions.combinedApplyWithBallastBtn,
+          attrs: { type: 'button' },
+        });
+        applyWithBallastBtn.addEventListener('click', () => {
+          handlers.onApplyCombinedPlan(plan, true);
+        });
+        btnGroup.append(applyMovesOnlyBtn, applyWithBallastBtn);
+        footer.append(summarySpan, btnGroup);
+      } else {
+        summarySpan.textContent = `${text.suggestions.combinedPartialPrefix} ${pctText}`;
+        const applyMovesOnlyBtn = createEl('button', {
+          className: 'btn btn-primary btn-sm',
+          text: text.suggestions.combinedApplyBtn,
+          attrs: { type: 'button' },
+        });
+        applyMovesOnlyBtn.addEventListener('click', () => {
+          handlers.onApplyCombinedPlan(plan, false);
+        });
+        footer.append(summarySpan, applyMovesOnlyBtn);
+      }
+    }
+
+    combinedContainer.appendChild(footer);
   }
 
   function renderBallast(ballast: BallastSuggestion): void {
@@ -229,6 +373,7 @@ export function createSuggestionsPanel(
     undoBtn.disabled = !canUndo;
 
     renderMoves(calc);
+    renderCombinedPlan(calc);
     renderBallast(calc.suggestions.ballast);
   }
 

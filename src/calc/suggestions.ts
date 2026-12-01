@@ -3,30 +3,93 @@ import { cloneDesign } from '../model/defaults.ts';
 import type {
   BalanceSuggestionsResult,
   BallastSuggestion,
+  CombinedBalancePlan,
+  CombinedMoveStep,
+  ComponentItem,
+  FuselageSpec,
   MassCgResult,
   MoveComponentSuggestion,
   MoveDirection,
   RocketDesign,
   StabilityResult,
+  WingMetrics,
 } from '../model/types.ts';
 import { fuselageRadiusAtX } from './geometry.ts';
-import { safeDivide } from './math.ts';
+import { clamp, safeDivide } from './math.ts';
+
+export interface ComponentBounds {
+  minValidXMm: number;
+  maxValidXMm: number;
+  safeMinXMm: number;
+  safeMaxXMm: number;
+}
 
 /**
- * Tính gợi ý dời từng linh kiện có `movable = true` và gợi ý thêm đối trọng
- * để đưa trọng tâm x_CG về đúng điểm CG mục tiêu.
- *
- * Công thức dời linh kiện:
- *   Δx = (x_CG_target - x_CG_current) * M / mᵢ
- *
- * Công thức khối lượng đối trọng tại x_b:
- *   m_b = M * (x_CG_target - x_CG_current) / (x_b - x_CG_target)
+ * Xác định khoảng tọa độ x hợp lệ và an toàn cho tâm khối lượng linh kiện bên trong thân:
+ * - [minValidXMm, maxValidXMm]: bảo đảm chiều dài linh kiện không thò ra ngoài mũi/đuôi [0, L].
+ * - [safeMinXMm, safeMaxXMm]: cộng thêm kiểm tra phần mũi thuôn không hẹp hơn bề rộng/cao linh kiện.
+ */
+export function computeComponentSafeBounds(
+  fuselage: FuselageSpec,
+  comp: ComponentItem,
+): ComponentBounds {
+  const fuselageLength = Number.isFinite(fuselage.lengthMm) ? Math.max(0, fuselage.lengthMm) : 0;
+  const halfLen = Number.isFinite(comp.lengthMm) && comp.lengthMm > 0 ? comp.lengthMm / 2 : 0;
+  const minValidXMm = halfLen;
+  const maxValidXMm = Math.max(minValidXMm, fuselageLength - halfLen);
+
+  let safeMinXMm = minValidXMm;
+  const requiredCross = Math.max(comp.widthMm, comp.heightMm);
+  const noseLen = Math.max(0, fuselage.noseLengthMm);
+
+  if (
+    fuselageLength > 0 &&
+    noseLen > 0 &&
+    requiredCross > 0 &&
+    fuselage.diameterMm >= requiredCross
+  ) {
+    // Tìm vị trí nhỏ nhất từ mũi vào sao cho đường kính thân tại vùng mép trước linh kiện đủ rộng
+    const checkMin = minValidXMm;
+    const checkMax = Math.min(maxValidXMm, noseLen + halfLen);
+    if (checkMax > checkMin) {
+      const fitsAt = (cx: number): boolean => {
+        const probeX = Math.max(0, cx - halfLen * 0.7);
+        return 2 * fuselageRadiusAtX(fuselage, probeX) >= requiredCross;
+      };
+      if (!fitsAt(checkMin) && fitsAt(checkMax)) {
+        let lo = checkMin;
+        let hi = checkMax;
+        for (let iter = 0; iter < 18; iter++) {
+          const mid = (lo + hi) / 2;
+          if (fitsAt(mid)) {
+            hi = mid;
+          } else {
+            lo = mid;
+          }
+        }
+        safeMinXMm = Math.min(maxValidXMm, Math.ceil(hi * 10) / 10);
+      }
+    }
+  }
+
+  return {
+    minValidXMm,
+    maxValidXMm,
+    safeMinXMm,
+    safeMaxXMm: maxValidXMm,
+  };
+}
+
+/**
+ * Tính gợi ý dời từng linh kiện có `movable = true`, kế hoạch phối hợp nhiều linh kiện trong thân,
+ * và gợi ý thêm đối trọng để đưa trọng tâm x_CG về đúng điểm CG mục tiêu.
  */
 export function calculateBalanceSuggestions(
   design: RocketDesign,
   massCg: MassCgResult,
   stability: StabilityResult,
   ballastTargetXMm: number = DEFAULTS.BALLAST_DEFAULT_X_MM,
+  wing?: WingMetrics,
 ): BalanceSuggestionsResult {
   const targetCgXMm = stability.targetCgXMm;
   const currentCgXMm = massCg.isValid ? massCg.cgXMm : null;
@@ -54,14 +117,18 @@ export function calculateBalanceSuggestions(
         direction = 'aft';
       }
 
-      const halfLen = Number.isFinite(comp.lengthMm) && comp.lengthMm > 0 ? comp.lengthMm / 2 : 0;
-      const minValidXMm = halfLen;
-      const maxValidXMm = Math.max(minValidXMm, fuselageLength - halfLen);
+      const bounds = computeComponentSafeBounds(design.fuselage, comp);
+      const clampedXMm = clamp(suggestedXMm, bounds.safeMinXMm, bounds.safeMaxXMm);
 
       const fitsInFuselage =
         fuselageLength > 0 &&
-        suggestedXMm >= minValidXMm - THRESHOLDS.NUMERIC_EPSILON &&
-        suggestedXMm <= maxValidXMm + THRESHOLDS.NUMERIC_EPSILON;
+        suggestedXMm >= bounds.minValidXMm - THRESHOLDS.NUMERIC_EPSILON &&
+        suggestedXMm <= bounds.maxValidXMm + THRESHOLDS.NUMERIC_EPSILON;
+
+      const fitsSafeBounds =
+        fuselageLength > 0 &&
+        suggestedXMm >= bounds.safeMinXMm - THRESHOLDS.NUMERIC_EPSILON &&
+        suggestedXMm <= bounds.safeMaxXMm + THRESHOLDS.NUMERIC_EPSILON;
 
       // Kiểm tra bề ngang ở phần mũi thuôn
       const localDiameter = 2 * fuselageRadiusAtX(design.fuselage, suggestedXMm);
@@ -79,22 +146,30 @@ export function calculateBalanceSuggestions(
         currentXMm: comp.xMm,
         deltaXMm,
         suggestedXMm,
+        clampedXMm,
         direction,
-        minValidXMm,
-        maxValidXMm,
+        minValidXMm: bounds.minValidXMm,
+        maxValidXMm: bounds.maxValidXMm,
+        safeMinXMm: bounds.safeMinXMm,
+        safeMaxXMm: bounds.safeMaxXMm,
         fitsInFuselage,
+        fitsSafeBounds,
         narrowNoseWarning,
       });
     }
   }
 
-  // Tính đối trọng tại vị trí ballastTargetXMm
-  const ballast = computeBallastSuggestion(
+  const safeBallastX = Number.isFinite(ballastTargetXMm)
+    ? Math.max(0, ballastTargetXMm)
+    : DEFAULTS.BALLAST_DEFAULT_X_MM;
+
+  const ballast = computeBallastSuggestion(massCg, targetCgXMm, safeBallastX);
+  const combinedPlan = calculateCombinedBalancePlan(
+    design,
     massCg,
     targetCgXMm,
-    Number.isFinite(ballastTargetXMm)
-      ? Math.max(0, ballastTargetXMm)
-      : DEFAULTS.BALLAST_DEFAULT_X_MM,
+    safeBallastX,
+    wing,
   );
 
   return {
@@ -103,6 +178,103 @@ export function calculateBalanceSuggestions(
     cgDeltaMm,
     componentMoves,
     ballast,
+    combinedPlan,
+  };
+}
+
+function calculateCombinedBalancePlan(
+  design: RocketDesign,
+  massCg: MassCgResult,
+  targetCgXMm: number,
+  ballastTargetXMm: number,
+  wing?: WingMetrics,
+): CombinedBalancePlan {
+  if (!massCg.isValid || design.fuselage.lengthMm <= 0) {
+    return {
+      steps: [],
+      achievedCgXMm: null,
+      achievedCgPercentMac: null,
+      reachesTargetWithoutBallast: false,
+      remainingBallast: null,
+    };
+  }
+
+  let virtualCg = massCg.cgXMm;
+  const totalM = massCg.totalMassG;
+  const steps: CombinedMoveStep[] = [];
+
+  if (Math.abs(targetCgXMm - virtualCg) > DEFAULTS.SUGGESTION_EPSILON_MM) {
+    const needAft = targetCgXMm > virtualCg;
+
+    const candidates = design.components
+      .filter((c) => c.movable && Number.isFinite(c.massG) && c.massG > 0)
+      .map((comp) => {
+        const bounds = computeComponentSafeBounds(design.fuselage, comp);
+        const maxShift = needAft
+          ? Math.max(0, bounds.safeMaxXMm - comp.xMm)
+          : Math.max(0, comp.xMm - bounds.safeMinXMm);
+        return {
+          comp,
+          bounds,
+          momentAuthority: comp.massG * maxShift,
+        };
+      })
+      .filter((entry) => entry.momentAuthority > 0)
+      .sort((a, b) => b.momentAuthority - a.momentAuthority);
+
+    for (const item of candidates) {
+      const remainingDeltaCg = targetCgXMm - virtualCg;
+      if (Math.abs(remainingDeltaCg) <= DEFAULTS.SUGGESTION_EPSILON_MM) {
+        break;
+      }
+
+      const rawShift = safeDivide(remainingDeltaCg * totalM, item.comp.massG, 0);
+      const nextX = clamp(item.comp.xMm + rawShift, item.bounds.safeMinXMm, item.bounds.safeMaxXMm);
+      const actualDelta = nextX - item.comp.xMm;
+
+      if (Math.abs(actualDelta) > DEFAULTS.SUGGESTION_EPSILON_MM) {
+        steps.push({
+          componentId: item.comp.id,
+          componentName: item.comp.name || 'Linh kiện',
+          massG: item.comp.massG,
+          fromXMm: item.comp.xMm,
+          toXMm: Number(nextX.toFixed(2)),
+          deltaXMm: Number(actualDelta.toFixed(2)),
+        });
+        virtualCg += safeDivide(item.comp.massG * actualDelta, totalM, 0);
+      }
+    }
+  }
+
+  const remainingGap = Math.abs(targetCgXMm - virtualCg);
+  const reachesTargetWithoutBallast = remainingGap <= 0.25;
+  const achievedCgPercentMac =
+    wing && wing.macMm > 0 ? safeDivide(virtualCg - wing.xMacLeMm, wing.macMm, 0) * 100 : null;
+
+  let remainingBallast: BallastSuggestion | null = null;
+  if (!reachesTargetWithoutBallast) {
+    const virtualMassCg: MassCgResult = {
+      ...massCg,
+      cgXMm: virtualCg,
+      totalMomentGmm: totalM * virtualCg,
+    };
+    // Nếu người dùng đang chọn x_b ở mũi nhưng cần kéo CG về đuôi (hoặc ngược lại), tự chọn điểm đuôi/mũi hợp lệ trong thân
+    const needAftBallast = targetCgXMm > virtualCg;
+    let effectiveBallastX = ballastTargetXMm;
+    if (needAftBallast && effectiveBallastX <= targetCgXMm) {
+      effectiveBallastX = Math.max(targetCgXMm + 20, design.fuselage.lengthMm - 20);
+    } else if (!needAftBallast && effectiveBallastX >= targetCgXMm) {
+      effectiveBallastX = Math.min(targetCgXMm - 20, DEFAULTS.BALLAST_DEFAULT_X_MM);
+    }
+    remainingBallast = computeBallastSuggestion(virtualMassCg, targetCgXMm, effectiveBallastX);
+  }
+
+  return {
+    steps,
+    achievedCgXMm: Number(virtualCg.toFixed(2)),
+    achievedCgPercentMac,
+    reachesTargetWithoutBallast,
+    remainingBallast,
   };
 }
 
@@ -142,7 +314,6 @@ function computeBallastSuggestion(
 
   const requiredMassG = safeDivide(massCg.totalMassG * diff, denom, 0);
   if (requiredMassG < 0) {
-    // diff < 0 nghĩa là CG hiện tại > mục tiêu (nặng đuôi), cần đối trọng ở phía trước mục tiêu
     return {
       targetXMm,
       requiredMassG: null,
@@ -161,22 +332,45 @@ function computeBallastSuggestion(
 
 /**
  * Áp dụng gợi ý dời một linh kiện cụ thể vào bản thiết kế (trả về bản sao mới bất biến).
+ * Khi `clampToSafeBounds = true`, luôn giữ vị trí nằm gọn trong [safeMinXMm, safeMaxXMm].
  */
 export function applyComponentMoveSuggestion(
   design: RocketDesign,
   suggestion: MoveComponentSuggestion,
+  clampToSafeBounds = false,
 ): RocketDesign {
   const next = cloneDesign(design);
   const comp = next.components.find((c) => c.id === suggestion.componentId);
   if (comp) {
-    comp.xMm = Number(suggestion.suggestedXMm.toFixed(2));
+    const targetX = clampToSafeBounds ? suggestion.clampedXMm : suggestion.suggestedXMm;
+    comp.xMm = Number(targetX.toFixed(2));
+  }
+  return next;
+}
+
+/**
+ * Áp dụng kế hoạch phối hợp nhiều linh kiện (và tùy chọn đối trọng còn lại nếu cần).
+ */
+export function applyCombinedBalancePlan(
+  design: RocketDesign,
+  plan: CombinedBalancePlan,
+  includeBallast = false,
+): RocketDesign {
+  let next = cloneDesign(design);
+  for (const step of plan.steps) {
+    const comp = next.components.find((c) => c.id === step.componentId);
+    if (comp) {
+      comp.xMm = Number(step.toXMm.toFixed(2));
+    }
+  }
+  if (includeBallast && plan.remainingBallast?.feasible) {
+    next = applyBallastSuggestion(next, plan.remainingBallast);
   }
   return next;
 }
 
 /**
  * Áp dụng gợi ý thêm đối trọng vào bản thiết kế (trả về bản sao mới bất biến).
- * Nếu đã có đối trọng trước đó cùng vị trí hoặc khác vị trí, gộp mô-men để bảo toàn kết quả đúng mục tiêu.
  */
 export function applyBallastSuggestion(
   design: RocketDesign,
@@ -189,7 +383,6 @@ export function applyBallastSuggestion(
   const addedMass = ballastSuggestion.requiredMassG;
 
   if (next.ballast.enabled && next.ballast.massG > 0) {
-    // Gộp đối trọng cũ và mới về vị trí mới hoặc bảo toàn mô-men tổng:
     const totalBallastMass = next.ballast.massG + addedMass;
     const combinedX =
       totalBallastMass > 0

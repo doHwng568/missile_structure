@@ -141,3 +141,27 @@ export const VIEW3D = {
     PUSHROD: '#e2e8f0',
   },
 } as const;
+
+export const AUTO_DESIGN = {
+  /** Kích thước tham chiếu từ preset mẫu 500 mm để nội suy khối lượng vỏ/cánh/vây. */
+  REF_FUSELAGE_L_MM: 650,
+  REF_FUSELAGE_D_MM: 70,
+  REF_SHELL_MASS_G: 70,
+  REF_WING_AREA_DM2: 8.5,
+  REF_WING_MASS_G: 45,
+  REF_FIN_AREA_MM2: 6000,
+  REF_FIN_MASS_G: 12,
+  /** Tỉ lệ hình học khuyến nghị theo L và D. */
+  NOSE_TO_DIAMETER_RATIO: 2.0,
+  NOSE_MIN_L_RATIO: 0.16,
+  NOSE_MAX_L_RATIO: 0.3,
+  WING_SPAN_TO_L_RATIO: 0.77,
+  WING_ROOT_CHORD_TO_L_RATIO: 0.4,
+  WING_TAPER_RATIO: 0.3,
+  TAIL_CLEARANCE_TO_L_RATIO: 0.025,
+  FIN_HEIGHT_TO_SPAN_RATIO: 0.15,
+  FIN_ROOT_TO_WING_ROOT_RATIO: 0.42,
+  FIN_TAPER_RATIO: 0.45,
+  PROP_TO_DIAMETER_RATIO: 2.17,
+  RECOMMENDED_T_OVER_W: 1.25,
+} as const;

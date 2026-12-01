@@ -41,6 +41,10 @@ export interface LocaleStrings {
     suggestions: string;
   };
   fields: {
+    autoDesignTitle: string;
+    autoDesignHint: string;
+    autoDesignIncludeLayout: string;
+    autoDesignBtn: string;
     fuselageLength: string;
     fuselageDiameter: string;
     noseLength: string;
@@ -181,8 +185,17 @@ export interface LocaleStrings {
     dirAligned: string;
     fitOk: string;
     fitOutOfBounds: string;
+    fitSafeBoundsNote: string;
     narrowNoseTag: string;
     applyBtn: string;
+    applyClampedBtn: string;
+    combinedTitle: string;
+    combinedReachOk: string;
+    combinedPartialPrefix: string;
+    combinedNoMoveNeeded: string;
+    combinedCannotImprove: string;
+    combinedApplyBtn: string;
+    combinedApplyWithBallastBtn: string;
     ballastTitle: string;
     ballastXLabel: string;
     ballastNeedPrefix: string;
@@ -289,6 +302,11 @@ export const VI_TEXT: LocaleStrings = {
     suggestions: 'Gợi ý cân bằng (Đưa CG về mục tiêu)',
   },
   fields: {
+    autoDesignTitle: 'Đề xuất thông số tự động theo L & D',
+    autoDesignHint:
+      'Chỉ cần nhập Chiều dài thân L và Đường kính D rồi bấm nút dưới để tự tính kích thước mũi, cánh delta, vây, động lực và vị trí linh kiện hợp lý.',
+    autoDesignIncludeLayout: 'Đồng thời tự xếp lại vị trí linh kiện để đạt CG ~20% MAC',
+    autoDesignBtn: 'Tự tính thông số theo L & D',
     fuselageLength: 'Chiều dài thân tổng L (mm)',
     fuselageDiameter: 'Đường kính thân D (mm)',
     noseLength: 'Chiều dài phần mũi Ln (mm)',
@@ -440,9 +458,19 @@ export const VI_TEXT: LocaleStrings = {
     dirAft: 'về phía đuôi',
     dirAligned: 'Đã đúng mục tiêu',
     fitOk: 'Đủ chỗ',
-    fitOutOfBounds: 'Không đủ chỗ',
+    fitOutOfBounds: 'Không đủ chỗ (vượt thân)',
+    fitSafeBoundsNote: 'Giới hạn trong thân',
     narrowNoseTag: 'Mũi hẹp — kiểm tra bề rộng',
     applyBtn: 'Áp dụng gợi ý',
+    applyClampedBtn: 'Đặt sát giới hạn',
+    combinedTitle: 'Phương án phối hợp nhiều linh kiện (giữ gọn trong thân)',
+    combinedReachOk: 'Đạt đúng CG mục tiêu hoàn toàn bằng cách dời các linh kiện trong thân.',
+    combinedPartialPrefix: 'Sau khi dời hết cỡ trong thân, CG đạt',
+    combinedNoMoveNeeded: 'CG đã nằm đúng mục tiêu.',
+    combinedCannotImprove:
+      'Các linh kiện có thể dời đã nằm sát giới hạn thân theo hướng cần chỉnh — hãy dùng đối trọng hoặc dời vị trí cánh.',
+    combinedApplyBtn: 'Áp dụng phương án phối hợp',
+    combinedApplyWithBallastBtn: 'Áp dụng phối hợp + đối trọng',
     ballastTitle: 'Phương án thêm đối trọng (khi không đủ chỗ dời linh kiện)',
     ballastXLabel: 'Vị trí đặt đối trọng x (mm từ mũi)',
     ballastNeedPrefix: 'Cần thêm:',

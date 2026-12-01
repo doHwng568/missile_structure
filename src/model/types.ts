@@ -258,16 +258,40 @@ export interface MoveComponentSuggestion {
   currentXMm: number;
   /** Độ dịch chuyển cần thiết Δx (mm): âm = về mũi, dương = về đuôi. */
   deltaXMm: number;
-  /** Vị trí mới đề xuất (mm). */
+  /** Vị trí lý thuyết cần đặt để một mình linh kiện này đưa CG về mục tiêu (mm). */
   suggestedXMm: number;
+  /** Vị trí đã kẹp trong giới hạn an toàn bên trong thân (mm). */
+  clampedXMm: number;
   direction: MoveDirection;
-  /** Khoảng tọa độ hợp lệ trong thân dựa trên chiều dài linh kiện. */
+  /** Khoảng tọa độ hợp lệ trong chiều dài thân [length/2, L - length/2]. */
   minValidXMm: number;
   maxValidXMm: number;
-  /** True nếu nằm gọn trong chiều dài thân. */
+  /** Khoảng tọa độ an toàn có tính thêm độ thuôn chóp mũi. */
+  safeMinXMm: number;
+  safeMaxXMm: number;
+  /** True nếu nằm gọn trong chiều dài thân [minValidXMm, maxValidXMm]. */
   fitsInFuselage: boolean;
+  /** True nếu vừa nằm trong chiều dài thân vừa không kẹt chóp mũi hẹp. */
+  fitsSafeBounds: boolean;
   /** True nếu đường kính thân tại vị trí mới nhỏ hơn bề ngang linh kiện (vùng chóp mũi). */
   narrowNoseWarning: boolean;
+}
+
+export interface CombinedMoveStep {
+  componentId: string;
+  componentName: string;
+  massG: number;
+  fromXMm: number;
+  toXMm: number;
+  deltaXMm: number;
+}
+
+export interface CombinedBalancePlan {
+  steps: CombinedMoveStep[];
+  achievedCgXMm: number | null;
+  achievedCgPercentMac: number | null;
+  reachesTargetWithoutBallast: boolean;
+  remainingBallast: BallastSuggestion | null;
 }
 
 export interface BallastSuggestion {
@@ -294,6 +318,7 @@ export interface BalanceSuggestionsResult {
   cgDeltaMm: number | null;
   componentMoves: MoveComponentSuggestion[];
   ballast: BallastSuggestion;
+  combinedPlan: CombinedBalancePlan;
 }
 
 export interface FullCalculationResult {

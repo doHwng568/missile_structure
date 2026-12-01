@@ -1,8 +1,10 @@
 import './styles/main.css';
 import {
   applyBallastSuggestion,
+  applyCombinedBalancePlan,
   applyComponentMoveSuggestion,
   calculateRocketDesign,
+  generateAutoSizedDesign,
 } from './calc/index.ts';
 import { DEFAULTS } from './config.ts';
 import {
@@ -180,11 +182,22 @@ function bootstrap(): void {
   const noticeStrip = createEl('div', { className: 'notice-strip' }, [coordBanner, safetyBanner]);
 
   // --- Panels ---
-  const formPanel = createFormPanel(design, text, (mutator) => {
-    mutator(design);
-    design.isSamplePreset = false;
-    scheduleRecompute();
-  });
+  const formPanel = createFormPanel(
+    design,
+    text,
+    (mutator) => {
+      mutator(design);
+      design.isSamplePreset = false;
+      scheduleRecompute();
+    },
+    (repositionComponents) => {
+      pushUndoSnapshot();
+      design = generateAutoSizedDesign(design, { repositionComponents });
+      commitImmediate(
+        `Đã tự đề xuất thông số theo thân L=${design.fuselage.lengthMm} mm, D=${design.fuselage.diameterMm} mm.`,
+      );
+    },
+  );
 
   const resultsPanel = createResultsPanel(text);
 
@@ -224,11 +237,25 @@ function bootstrap(): void {
   });
 
   const suggestionsPanel = createSuggestionsPanel(ballastTargetXMm, text, {
-    onApplyMove: (suggestion) => {
+    onApplyMove: (suggestion, clampToSafeBounds) => {
       pushUndoSnapshot();
-      design = applyComponentMoveSuggestion(design, suggestion);
+      design = applyComponentMoveSuggestion(design, suggestion, clampToSafeBounds);
       design.isSamplePreset = false;
-      commitImmediate('Đã áp dụng vị trí mới cho linh kiện.');
+      commitImmediate(
+        clampToSafeBounds
+          ? 'Đã đặt linh kiện sát giới hạn hợp lệ trong thân.'
+          : 'Đã áp dụng vị trí mới cho linh kiện.',
+      );
+    },
+    onApplyCombinedPlan: (plan, includeBallast) => {
+      pushUndoSnapshot();
+      design = applyCombinedBalancePlan(design, plan, includeBallast);
+      design.isSamplePreset = false;
+      commitImmediate(
+        includeBallast
+          ? 'Đã áp dụng phương án phối hợp linh kiện và đối trọng.'
+          : 'Đã áp dụng phương án phối hợp dời linh kiện trong thân.',
+      );
     },
     onApplyBallast: (ballast) => {
       pushUndoSnapshot();
