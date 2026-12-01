@@ -302,11 +302,11 @@ export const VI_TEXT: LocaleStrings = {
     suggestions: 'Gợi ý cân bằng (Đưa CG về mục tiêu)',
   },
   fields: {
-    autoDesignTitle: 'Đề xuất thông số tự động theo L & D',
+    autoDesignTitle: 'Đề xuất hình học theo L & D (giữ nguyên khối lượng bạn nhập)',
     autoDesignHint:
-      'Chỉ cần nhập Chiều dài thân L và Đường kính D rồi bấm nút dưới để tự tính kích thước mũi, cánh delta, vây, động lực và vị trí linh kiện hợp lý.',
-    autoDesignIncludeLayout: 'Đồng thời tự xếp lại vị trí linh kiện để đạt CG ~20% MAC',
-    autoDesignBtn: 'Tự tính thông số theo L & D',
+      'Nhập L, D và các khối lượng thực tế (vỏ, cánh, vây, đồ điện) theo vật liệu bạn làm; web chỉ tự tính kích thước mũi, cánh delta, vây đứng rồi tính vị trí cân bằng CG dựa trên đúng khối lượng đó.',
+    autoDesignIncludeLayout: 'Đồng thời tự xếp lại vị trí linh kiện để đạt CG mục tiêu',
+    autoDesignBtn: 'Tự tính hình học & bố trí theo L, D',
     fuselageLength: 'Chiều dài thân tổng L (mm)',
     fuselageDiameter: 'Đường kính thân D (mm)',
     noseLength: 'Chiều dài phần mũi Ln (mm)',

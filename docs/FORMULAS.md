@@ -203,7 +203,8 @@ $$x_{\text{CG,target}} = x_{\text{MAC,LE}} + \frac{\text{CG}_{\text{target},\%}}
    - Chiều dài thân $[l_i/2,\; L - l_i/2]$ đảm bảo linh kiện dài $l_i$ không thò ra ngoài mũi hay đuôi.
    - Ở phần mũi thuôn $[0, L_n]$, tìm vị trí nhỏ nhất $x_{\min,\text{safe}}$ sao cho đường kính thân tại vùng mép trước linh kiện đạt $2r(x) \ge \max(w_i, h_i)$.
    - Nếu vị trí lý thuyết cho một linh kiện đơn lẻ vượt khỏi $[x_{\min,\text{safe}}, L - l_i/2]$, gợi ý sẽ báo vượt thân và kẹp vị trí áp dụng tối đa vào $[x_{\min,\text{safe}}, L - l_i/2]$, đồng thời tính **Phương án phối hợp nhiều linh kiện** (sắp theo độ ưu tiên mô-men $m_i \cdot \Delta x_{\max}$ giảm dần) rồi cộng phần đối trọng còn thiếu nếu vẫn chưa đủ.
-2. **Đề xuất thông số tự động từ $L$ và $D$ (`generateAutoSizedDesign`)**:
+2. **Đề xuất hình học tự động từ $L$ và $D$ (`generateAutoSizedDesign`)**:
    - Mũi: $L_n \approx \text{clamp}(2D,\; 0.16L,\; 0.30L)$.
    - Cánh delta tham khảo: sải $b \approx 0.77L$, dây cung gốc $c_r \approx 0.40L$, dây cung ngọn $c_t \approx 0.30 c_r$, $\text{tipOffset} = c_r - c_t$ (mép sau phẳng), đặt gần đuôi tại $x_{\text{LE,root}} \approx L - c_r - 0.025L$.
-   - Khối lượng vỏ thân, cánh, vây được nội suy tỷ lệ theo diện tích từ mẫu $650\times 70\text{ mm}$, lực đẩy đề xuất $T \approx 1.25 M$ (nếu nhỏ hơn $1.1 M$), và linh kiện được tự xếp lại bên trong thân để đạt CG mục tiêu.
+   - Vây đứng (nếu bật): $h_{\text{fin}} \approx 0.15 b$, $c_{r,\text{fin}} \approx 0.42 c_r$, $c_{t,\text{fin}} \approx 0.45 c_{r,\text{fin}}$.
+   - **Bảo toàn khối lượng**: Toàn bộ khối lượng vỏ thân, cánh, vây, linh kiện và thông số lực đẩy/cánh quạt **do người dùng tự nhập không bị ghi đè**; thuật toán chỉ tính toán lại vị trí linh kiện dọc thân dựa trên chính các khối lượng đó để đưa CG về mục tiêu.

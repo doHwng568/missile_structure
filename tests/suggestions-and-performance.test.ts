@@ -98,15 +98,31 @@ describe('Balance suggestions and performance calculations', () => {
     );
   });
 
-  it('auto-designs valid, balanced delta rocket parameters when only L=830 and D=85 are specified', () => {
+  it('auto-designs delta wing/nose/fin geometry from L=830 & D=85 without altering user-entered masses or thrust', () => {
     const base = createSampleRocketDesign();
     base.fuselage.lengthMm = 830;
     base.fuselage.diameterMm = 85;
+    // Người dùng tự nhập khối lượng theo vật liệu riêng (ví dụ xốp cứng / ống giấy dày hơn)
+    base.fuselage.shellMassG = 145;
+    base.wing.massG = 68;
+    base.fin.massG = 22;
+    base.propulsion.thrustValue = 720;
+    base.propulsion.propDiameterMm = 178;
 
     const autoDesign = generateAutoSizedDesign(base, { repositionComponents: true });
     const issues = validateDesign(autoDesign);
     const errors = issues.filter((i) => i.severity === 'error');
     expect(errors).toHaveLength(0);
+
+    // Khối lượng & động lực do người dùng nhập phải được giữ nguyên 100%
+    expect(autoDesign.fuselage.shellMassG).toBe(145);
+    expect(autoDesign.wing.massG).toBe(68);
+    expect(autoDesign.fin.massG).toBe(22);
+    expect(autoDesign.propulsion.thrustValue).toBe(720);
+    expect(autoDesign.propulsion.propDiameterMm).toBe(178);
+    autoDesign.components.forEach((c, idx) => {
+      expect(c.massG).toBe(base.components[idx]!.massG);
+    });
 
     expect(autoDesign.wing.spanMm).toBeGreaterThan(550);
     expect(autoDesign.wing.rootChordMm).toBeGreaterThan(280);
@@ -114,10 +130,13 @@ describe('Balance suggestions and performance calculations', () => {
       autoDesign.fuselage.lengthMm,
     );
 
+    // Kiểm tra tổng khối lượng và cân bằng CG tính theo đúng khối lượng đã nhập
     const calc = calculateRocketDesign(autoDesign);
+    const expectedTotalMass =
+      145 + 68 + 22 + base.components.reduce((sum, item) => sum + item.massG, 0);
+    expect(calc.massCg.totalMassG).toBe(expectedTotalMass);
     expect(calc.stability.rating).toBe('stable');
     expect(calc.stability.inRecommendedRange).toBe(true);
-    expect((calc.performance.thrustToWeight ?? 0) >= 1.1).toBe(true);
   });
 
   it('flags "không đủ chỗ" when suggested move goes outside fuselage bounds', () => {
