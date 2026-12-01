@@ -79,3 +79,36 @@ export const APP_META = {
   /** Phiên bản schema JSON dùng khi xuất/nhập file dự án. */
   SCHEMA_VERSION: 1,
 } as const;
+
+export const DRAWING = {
+  /** Kích thước khổ giấy in chuẩn (mm). */
+  PAPER_SIZES: {
+    A4: { widthMm: 210, heightMm: 297, label: 'A4 (210 × 297 mm)' },
+    LETTER: { widthMm: 215.9, heightMm: 279.4, label: 'Letter (215.9 × 279.4 mm)' },
+  },
+  /** Lề trang in an toàn trên mọi máy in (mm). */
+  PAGE_MARGIN_MM: 12,
+  /** Phần chân trang dành cho thước kiểm chuẩn 100 mm và số trang (mm). */
+  PAGE_FOOTER_MM: 16,
+  /** Độ dài thước kiểm chuẩn tỉ lệ 1:1 (mm). */
+  CALIBRATION_RULER_MM: 100,
+  /** Kích thước dấu căn góc (registration marks) (mm). */
+  REGISTRATION_MARK_SIZE_MM: 5,
+  /** Mép dán mặc định cho thân trụ và mũi nón (mm). */
+  DEFAULT_SEAM_ALLOWANCE_MM: 10,
+  /** Các lựa chọn mép dán gợi ý (mm). */
+  SEAM_ALLOWANCE_OPTIONS_MM: [0, 8, 10] as const,
+  /** Khoảng hở khi xếp các mảnh cắt xốp lên mặt phẳng 1:1 (mm). */
+  SHEET_GAP_MM: 18,
+  /** Bảng màu thống nhất cho linh kiện trong 2D và 3D. */
+  COMPONENT_COLORS: [
+    '#f59e0b', // Vàng cam (Pin)
+    '#3b82f6', // Xanh dương (Motor)
+    '#8b5cf6', // Tím (ESC)
+    '#10b981', // Xanh ngọc (Gyro)
+    '#ec4899', // Hồng (RX)
+    '#f97316', // Cam (Servo)
+    '#06b6d4', // Cyan
+    '#64748b', // Xám thép
+  ] as const,
+} as const;

@@ -13,7 +13,7 @@ export interface LocaleStrings {
     safetyDisclaimer: string;
     phases: {
       phase1: string;
-      phase2Soon: string;
+      phase2: string;
       phase3Soon: string;
     };
   };
@@ -193,6 +193,38 @@ export interface LocaleStrings {
     ballastAtCgInvalid: string;
     ballastInvalidMass: string;
   };
+  drawing: {
+    orthoTitle: string;
+    orthoSubtitle: string;
+    sideViewLabel: string;
+    topViewLabel: string;
+    toggleDimensions: string;
+    toggleComponents: string;
+    toggleAero: string;
+    zoomIn: string;
+    zoomOut: string;
+    zoomFit: string;
+    exportPng: string;
+    exportOrthoSvg: string;
+    templatesTitle: string;
+    templatesSubtitle: string;
+    paperLabel: string;
+    wingModeLabel: string;
+    wingModeHalf: string;
+    wingModeFull: string;
+    cylinderModeLabel: string;
+    cylinderModeBody: string;
+    cylinderModeFull: string;
+    seamLabel: string;
+    includeFinLabel: string;
+    exportPdf: string;
+    exportTemplateSvg: string;
+    pagePreviewLabel: string;
+    viewAllSheets: string;
+    viewTiledPage: string;
+    printWarning: string;
+    pageSummary: string;
+  };
 }
 
 export const VI_TEXT: LocaleStrings = {
@@ -207,7 +239,7 @@ export const VI_TEXT: LocaleStrings = {
       'Kết quả chỉ là ước lượng. Hãy cân thực tế, kiểm tra CG bằng tay và ném thử bản glider trước khi gắn đồ điện.',
     phases: {
       phase1: '1. Thông số & Cân bằng',
-      phase2Soon: '2. Bản vẽ 2D & Cắt xốp (GĐ 2)',
+      phase2: '2. Bản vẽ 2D & Cắt xốp',
       phase3Soon: '3. Mô hình 3D (GĐ 3)',
     },
   },
@@ -400,5 +432,40 @@ export const VI_TEXT: LocaleStrings = {
       'Đang nặng mũi — cần chọn vị trí đặt đối trọng về phía đuôi (lớn hơn x_CG mục tiêu) hoặc dời linh kiện về sau.',
     ballastAtCgInvalid: 'Vị trí đặt đối trọng đang trùng đúng CG mục tiêu, hãy đổi vị trí khác.',
     ballastInvalidMass: 'Không thể tính đối trọng khi tổng khối lượng bằng 0.',
+  },
+  drawing: {
+    orthoTitle: 'Bản vẽ kỹ thuật 2D (Nhìn từ trên & Nhìn bên)',
+    orthoSubtitle:
+      'Hai hình chiếu thẳng hàng theo trục x (mm). Cuộn chuột để zoom, kéo để di chuyển.',
+    sideViewLabel: 'NHÌN BÊN (Side View)',
+    topViewLabel: 'NHÌN TỪ TRÊN (Top View)',
+    toggleDimensions: 'Đường kích thước',
+    toggleComponents: 'Linh kiện',
+    toggleAero: 'CG / MAC / NP',
+    zoomIn: 'Phóng to (+)',
+    zoomOut: 'Thu nhỏ (−)',
+    zoomFit: 'Vừa khung',
+    exportPng: 'Xuất ảnh PNG (2D)',
+    exportOrthoSvg: 'Xuất SVG (2D)',
+    templatesTitle: 'Bản vẽ cắt xốp tỉ lệ 1:1 (mm thật)',
+    templatesSubtitle:
+      'Bao gồm mẫu cánh, trải phẳng thân trụ, trải phẳng mũi nón, vây đứng, dấu căn góc và thước 100 mm.',
+    paperLabel: 'Khổ giấy in',
+    wingModeLabel: 'Mẫu cánh',
+    wingModeHalf: 'Nửa cánh (×2 đối xứng)',
+    wingModeFull: 'Cả cánh (1 mảnh liền)',
+    cylinderModeLabel: 'Chiều dài ống thân',
+    cylinderModeBody: 'Phần thân trụ (L − Ln)',
+    cylinderModeFull: 'Cả chiều dài thân (L)',
+    seamLabel: 'Mép dán thêm',
+    includeFinLabel: 'Kèm mẫu vây đứng (nếu có)',
+    exportPdf: 'Xuất PDF 1:1 (nhiều trang)',
+    exportTemplateSvg: 'Xuất SVG 1:1 (đầy đủ)',
+    pagePreviewLabel: 'Xem trước trang cắt xốp',
+    viewAllSheets: 'Tất cả mảnh (1:1)',
+    viewTiledPage: 'Trang in',
+    printWarning:
+      'Khi in PDF: chọn "Actual size / 100%" (KHÔNG chọn Fit to page) và đo lại thước kiểm 100 mm trên giấy bằng thước thật trước khi cắt xốp.',
+    pageSummary: 'Tổng cộng',
   },
 };

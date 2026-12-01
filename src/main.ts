@@ -22,10 +22,13 @@ import {
 } from './storage/projectStorage.ts';
 import { createComponentsTable } from './ui/componentsTable.ts';
 import { createEl } from './ui/dom.ts';
+import { createDrawingView } from './ui/drawingView.ts';
 import { createFormPanel } from './ui/formPanel.ts';
 import { VI_TEXT } from './ui/i18n.ts';
 import { createResultsPanel } from './ui/resultsPanel.ts';
 import { createSuggestionsPanel } from './ui/suggestionsPanel.ts';
+
+type ActiveTab = 'phase1' | 'phase2';
 
 function bootstrap(): void {
   const mount = document.getElementById('app');
@@ -38,6 +41,7 @@ function bootstrap(): void {
   let undoSnapshot: RocketDesign | null = null;
   let ballastTargetXMm: number = DEFAULTS.BALLAST_DEFAULT_X_MM;
   let theme: ThemeMode = loadTheme();
+  let activeTab: ActiveTab = 'phase1';
   let debounceTimer: number | undefined;
 
   document.documentElement.setAttribute('data-theme', theme);
@@ -60,17 +64,28 @@ function bootstrap(): void {
     createEl('p', { className: 'app-subtitle', text: text.app.subtitle }),
   ]);
 
+  const phase1TabBtn = createEl('button', {
+    className: 'phase-pill is-active',
+    text: text.app.phases.phase1,
+    attrs: { type: 'button', role: 'tab', 'aria-selected': 'true' },
+  });
+  const phase2TabBtn = createEl('button', {
+    className: 'phase-pill',
+    text: text.app.phases.phase2,
+    attrs: { type: 'button', role: 'tab', 'aria-selected': 'false' },
+  });
+  const phase3Pill = createEl('span', {
+    className: 'phase-pill is-disabled',
+    text: text.app.phases.phase3Soon,
+  });
+
   const phaseTabs = createEl(
     'nav',
     {
       className: 'phase-tabs',
-      attrs: { 'aria-label': 'Các giai đoạn công cụ' },
+      attrs: { role: 'tablist', 'aria-label': 'Các giai đoạn công cụ' },
     },
-    [
-      createEl('span', { className: 'phase-pill is-active', text: text.app.phases.phase1 }),
-      createEl('span', { className: 'phase-pill', text: text.app.phases.phase2Soon }),
-      createEl('span', { className: 'phase-pill', text: text.app.phases.phase3Soon }),
-    ],
+    [phase1TabBtn, phase2TabBtn, phase3Pill],
   );
 
   const headerTop = createEl('div', { className: 'header-top' }, [brandWrap, phaseTabs]);
@@ -229,11 +244,18 @@ function bootstrap(): void {
   });
 
   const leftCol = createEl('aside', { className: 'left-col' }, [formPanel.element]);
-  const rightCol = createEl('main', { className: 'right-col' }, [
+  const phase1MainWrap = createEl('div', { className: 'tab-pane' }, [
     resultsPanel.element,
     componentsTable.element,
     suggestionsPanel.element,
   ]);
+  const drawingView = createDrawingView(text, (msg, isError) => {
+    setToast(msg, Boolean(isError));
+  });
+  const phase2MainWrap = createEl('div', { className: 'tab-pane' }, [drawingView.element]);
+  phase2MainWrap.style.display = 'none';
+
+  const rightCol = createEl('main', { className: 'right-col' }, [phase1MainWrap, phase2MainWrap]);
   const workspace = createEl('div', { className: 'workspace-grid' }, [leftCol, rightCol]);
 
   shell.append(header, noticeStrip, workspace);
@@ -271,6 +293,7 @@ function bootstrap(): void {
     componentsTable.sync(design);
     resultsPanel.render(design, calc, issues);
     suggestionsPanel.render(design, calc, undoSnapshot !== null);
+    drawingView.render(design, calc, theme);
 
     saveDraftDesign(design);
     if (toastMsg) {
@@ -355,7 +378,21 @@ function bootstrap(): void {
     document.documentElement.setAttribute('data-theme', theme);
     themeBtn.textContent = theme === 'dark' ? text.toolbar.themeLight : text.toolbar.themeDark;
     saveTheme(theme);
+    renderAll();
   });
+
+  function switchTab(nextTab: ActiveTab): void {
+    activeTab = nextTab;
+    phase1TabBtn.classList.toggle('is-active', activeTab === 'phase1');
+    phase1TabBtn.setAttribute('aria-selected', String(activeTab === 'phase1'));
+    phase2TabBtn.classList.toggle('is-active', activeTab === 'phase2');
+    phase2TabBtn.setAttribute('aria-selected', String(activeTab === 'phase2'));
+    phase1MainWrap.style.display = activeTab === 'phase1' ? 'flex' : 'none';
+    phase2MainWrap.style.display = activeTab === 'phase2' ? 'flex' : 'none';
+  }
+
+  phase1TabBtn.addEventListener('click', () => switchTab('phase1'));
+  phase2TabBtn.addEventListener('click', () => switchTab('phase2'));
 
   // Lần tính toán & hiển thị đầu tiên
   renderAll();

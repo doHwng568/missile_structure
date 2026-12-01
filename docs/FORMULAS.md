@@ -179,3 +179,18 @@ $$x_{\text{CG,target}} = x_{\text{MAC,LE}} + \frac{\text{CG}_{\text{target},\%}}
    - Điều kiện khả thi ($m_b \ge 0$): vị trí đặt đối trọng $x_b$ phải nằm **cùng phía với hướng cần kéo CG**:
      - Nếu đang nặng đuôi ($x_{\text{CG}} > x_{\text{CG,target}}$), phải đặt đối trọng về phía mũi ($x_b < x_{\text{CG,target}}$).
      - Nếu đang nặng mũi ($x_{\text{CG}} < x_{\text{CG,target}}$), phải đặt đối trọng về phía đuôi ($x_b > x_{\text{CG,target}}$).
+
+---
+
+## 8. Bản vẽ cắt xốp tỉ lệ 1:1 (Giai đoạn 2)
+
+1. **Trải phẳng thân trụ**:
+   - Chiều rộng (chu vi): $C = \pi \cdot D$ (mm).
+   - Chiều dài: $L_{\text{cyl}} = L - L_n$ (ghép nối tiếp sau phần mũi, mặc định) hoặc toàn bộ $L$ nếu người dùng chọn cắt liền.
+   - Mép dán keo: cộng thêm dải song song rộng $8\text{–}10\text{ mm}$ (tùy chọn).
+2. **Trải phẳng mũi nón (`cone`)**:
+   - Đường sinh hình nón: $s = \sqrt{L_n^2 + (D/2)^2}$ (mm).
+   - Góc ở tâm hình quạt: $\theta = 360^\circ \cdot \frac{D}{2 \cdot s}$ (độ).
+   - _(Ghi chú: chỉ hình nón tròn xoay có độ cong Gauss bằng 0 mới trải phẳng chính xác; với mũi Ogive/Parabolic, mẫu quạt này đóng vai trò hình nón tương đương tham khảo)._
+3. **Chia trang in A4 / Letter**:
+   - Vùng in hữu dụng trừ lề $12\text{ mm}$ mỗi cạnh và phần chân trang $16\text{ mm}$ chứa **thước kiểm chuẩn $100.0\text{ mm}$**, dấu căn góc (`registration marks`) và số trang `i/N`.
