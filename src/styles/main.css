@@ -322,6 +322,68 @@ button.phase-pill:hover:not(.is-active) {
   border-radius: 4px;
 }
 
+/* --- 3D View Panel --- */
+.view3d-toggles {
+  margin-bottom: 10px;
+  gap: 14px;
+}
+
+.elevon-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+
+.elevon-title {
+  font-size: 0.84rem;
+}
+
+.elevon-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.elevon-slider {
+  width: 110px;
+  accent-color: var(--accent);
+}
+
+.elevon-val {
+  min-width: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.view3d-canvas-wrap {
+  width: 100%;
+  height: 560px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: #111824;
+  touch-action: none;
+}
+
+.view3d-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.view3d-legend {
+  margin-top: 8px;
+}
+
 /* --- Cards & Accordions --- */
 .card,
 .accordion {
@@ -1022,6 +1084,10 @@ button.phase-pill:hover:not(.is-active) {
 @media (max-width: 600px) {
   .svg-viewport {
     height: 400px;
+  }
+
+  .view3d-canvas-wrap {
+    height: 380px;
   }
 
   .app-shell {

@@ -27,8 +27,9 @@ import { createFormPanel } from './ui/formPanel.ts';
 import { VI_TEXT } from './ui/i18n.ts';
 import { createResultsPanel } from './ui/resultsPanel.ts';
 import { createSuggestionsPanel } from './ui/suggestionsPanel.ts';
+import { createView3DPanel } from './ui/view3dPanel.ts';
 
-type ActiveTab = 'phase1' | 'phase2';
+type ActiveTab = 'phase1' | 'phase2' | 'phase3';
 
 function bootstrap(): void {
   const mount = document.getElementById('app');
@@ -74,9 +75,10 @@ function bootstrap(): void {
     text: text.app.phases.phase2,
     attrs: { type: 'button', role: 'tab', 'aria-selected': 'false' },
   });
-  const phase3Pill = createEl('span', {
-    className: 'phase-pill is-disabled',
-    text: text.app.phases.phase3Soon,
+  const phase3TabBtn = createEl('button', {
+    className: 'phase-pill',
+    text: text.app.phases.phase3,
+    attrs: { type: 'button', role: 'tab', 'aria-selected': 'false' },
   });
 
   const phaseTabs = createEl(
@@ -85,7 +87,7 @@ function bootstrap(): void {
       className: 'phase-tabs',
       attrs: { role: 'tablist', 'aria-label': 'Các giai đoạn công cụ' },
     },
-    [phase1TabBtn, phase2TabBtn, phase3Pill],
+    [phase1TabBtn, phase2TabBtn, phase3TabBtn],
   );
 
   const headerTop = createEl('div', { className: 'header-top' }, [brandWrap, phaseTabs]);
@@ -255,7 +257,17 @@ function bootstrap(): void {
   const phase2MainWrap = createEl('div', { className: 'tab-pane' }, [drawingView.element]);
   phase2MainWrap.style.display = 'none';
 
-  const rightCol = createEl('main', { className: 'right-col' }, [phase1MainWrap, phase2MainWrap]);
+  const view3dPanel = createView3DPanel(text, (msg, isError) => {
+    setToast(msg, Boolean(isError));
+  });
+  const phase3MainWrap = createEl('div', { className: 'tab-pane' }, [view3dPanel.element]);
+  phase3MainWrap.style.display = 'none';
+
+  const rightCol = createEl('main', { className: 'right-col' }, [
+    phase1MainWrap,
+    phase2MainWrap,
+    phase3MainWrap,
+  ]);
   const workspace = createEl('div', { className: 'workspace-grid' }, [leftCol, rightCol]);
 
   shell.append(header, noticeStrip, workspace);
@@ -294,6 +306,7 @@ function bootstrap(): void {
     resultsPanel.render(design, calc, issues);
     suggestionsPanel.render(design, calc, undoSnapshot !== null);
     drawingView.render(design, calc, theme);
+    view3dPanel.render(design, calc, theme);
 
     saveDraftDesign(design);
     if (toastMsg) {
@@ -387,12 +400,18 @@ function bootstrap(): void {
     phase1TabBtn.setAttribute('aria-selected', String(activeTab === 'phase1'));
     phase2TabBtn.classList.toggle('is-active', activeTab === 'phase2');
     phase2TabBtn.setAttribute('aria-selected', String(activeTab === 'phase2'));
+    phase3TabBtn.classList.toggle('is-active', activeTab === 'phase3');
+    phase3TabBtn.setAttribute('aria-selected', String(activeTab === 'phase3'));
+
     phase1MainWrap.style.display = activeTab === 'phase1' ? 'flex' : 'none';
     phase2MainWrap.style.display = activeTab === 'phase2' ? 'flex' : 'none';
+    phase3MainWrap.style.display = activeTab === 'phase3' ? 'flex' : 'none';
+    view3dPanel.setVisible(activeTab === 'phase3');
   }
 
   phase1TabBtn.addEventListener('click', () => switchTab('phase1'));
   phase2TabBtn.addEventListener('click', () => switchTab('phase2'));
+  phase3TabBtn.addEventListener('click', () => switchTab('phase3'));
 
   // Lần tính toán & hiển thị đầu tiên
   renderAll();

@@ -112,3 +112,32 @@ export const DRAWING = {
     '#64748b', // Xám thép
   ] as const,
 } as const;
+
+export const VIEW3D = {
+  /** Số đoạn tròn cho LatheGeometry thân tên lửa (cân bằng giữa độ mượt và hiệu năng mobile). */
+  FUSELAGE_RADIAL_SEGMENTS: 36,
+  /** Số điểm lấy mẫu dọc biên dạng phần mũi. */
+  NOSE_PROFILE_SEGMENTS: 24,
+  /** Độ mờ mặc định khi bật chế độ vỏ trong suốt để soi linh kiện bên trong. */
+  TRANSLUCENT_SHELL_OPACITY: 0.36,
+  /** Tỉ lệ dây cung của tấm elevon so với dây cung cánh (hoặc tối đa 42 mm). */
+  ELEVON_CHORD_RATIO: 0.18,
+  ELEVON_MAX_CHORD_MM: 42,
+  /** Giới hạn góc bẻ elevon minh họa (độ). */
+  ELEVON_MAX_DEFLECTION_DEG: 25,
+  /** Bước chia lưới sàn mm. */
+  FLOOR_GRID_STEP_MM: 50,
+  /** Màu sắc vật liệu 3D thống nhất. */
+  COLORS: {
+    FUSELAGE: '#cbd5e1',
+    WING: '#60a5fa',
+    FIN: '#94a3b8',
+    ELEVON: '#f97316',
+    PROP_DISC: '#38bdf8',
+    CG_MARKER: '#ef4444',
+    NP_MARKER: '#2563eb',
+    MAC_MARKER: '#f59e0b',
+    CG_ZONE: '#22c55e',
+    PUSHROD: '#e2e8f0',
+  },
+} as const;

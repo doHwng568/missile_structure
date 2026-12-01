@@ -14,7 +14,7 @@ export interface LocaleStrings {
     phases: {
       phase1: string;
       phase2: string;
-      phase3Soon: string;
+      phase3: string;
     };
   };
   toolbar: {
@@ -225,6 +225,28 @@ export interface LocaleStrings {
     printWarning: string;
     pageSummary: string;
   };
+  view3d: {
+    title: string;
+    subtitle: string;
+    viewFront: string;
+    viewBack: string;
+    viewSide: string;
+    viewTop: string;
+    viewIso: string;
+    toggleTranslucent: string;
+    toggleComponents: string;
+    toggleLabels: string;
+    toggleAero: string;
+    toggleGrid: string;
+    elevonTitle: string;
+    elevonPitch: string;
+    elevonRoll: string;
+    elevonReset: string;
+    capturePng: string;
+    exportStl: string;
+    legendHint: string;
+    webglUnsupported: string;
+  };
 }
 
 export const VI_TEXT: LocaleStrings = {
@@ -240,7 +262,7 @@ export const VI_TEXT: LocaleStrings = {
     phases: {
       phase1: '1. Thông số & Cân bằng',
       phase2: '2. Bản vẽ 2D & Cắt xốp',
-      phase3Soon: '3. Mô hình 3D (GĐ 3)',
+      phase3: '3. Mô hình 3D',
     },
   },
   toolbar: {
@@ -467,5 +489,30 @@ export const VI_TEXT: LocaleStrings = {
     printWarning:
       'Khi in PDF: chọn "Actual size / 100%" (KHÔNG chọn Fit to page) và đo lại thước kiểm 100 mm trên giấy bằng thước thật trước khi cắt xốp.',
     pageSummary: 'Tổng cộng',
+  },
+  view3d: {
+    title: 'Mô hình 3D tham số (Three.js)',
+    subtitle:
+      'Kéo chuột/chạm để xoay, cuộn/chụm ngón để zoom, giữ chuột phải (hoặc 2 ngón) để dịch chuyển. Lưới sàn chia mỗi ô 50 mm.',
+    viewFront: 'Trước',
+    viewBack: 'Sau',
+    viewSide: 'Bên',
+    viewTop: 'Trên',
+    viewIso: '3/4',
+    toggleTranslucent: 'Vỏ trong suốt',
+    toggleComponents: 'Linh kiện',
+    toggleLabels: 'Nhãn tên',
+    toggleAero: 'CG / NP / MAC',
+    toggleGrid: 'Lưới sàn (50 mm)',
+    elevonTitle: 'Thử góc lái Elevon (±25°)',
+    elevonPitch: 'Ngóc / Chúi (Pitch)',
+    elevonRoll: 'Nghiêng (Roll)',
+    elevonReset: 'Đưa về 0°',
+    capturePng: 'Chụp ảnh PNG (3D)',
+    exportStl: 'Xuất STL vỏ ngoài',
+    legendHint:
+      'Quả cầu đỏ: CG • Quả cầu xanh dương: NP • Thanh vàng: MAC • Dải xanh lá: Vùng CG khuyến nghị • Đĩa xanh lơ: Cánh quạt',
+    webglUnsupported:
+      'Trình duyệt hoặc thiết bị hiện tại không hỗ trợ WebGL để hiển thị 3D. Bạn vẫn có thể sử dụng Tab 1 và Tab 2 bình thường.',
   },
 };

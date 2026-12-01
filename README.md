@@ -55,6 +55,7 @@ rc-rocket-designer/
 │  ├─ model/               # Kiểu dữ liệu, preset mẫu 500 mm, kiểm tra hợp lệ
 │  ├─ calc/                # Hàm thuần tính toán cánh, khối lượng, CG, SM, gợi ý
 │  ├─ drawing/             # SVG 2D (nhìn bên/trên), mẫu cắt xốp 1:1, chia trang & PDF
+│  ├─ view3d/              # Mô hình 3D Three.js, OrbitControls, elevon, chụp PNG & STL
 │  ├─ storage/             # Lưu nháp localStorage + xuất/nhập JSON
 │  ├─ ui/                  # Giao diện thuần TypeScript + tách chuỗi i18n tiếng Việt
 │  ├─ styles/              # Giao diện tối/sáng responsive
@@ -83,4 +84,4 @@ rc-rocket-designer/
 
 - **Giai đoạn 1 (Hoàn thành):** Lõi tính toán thuần + unit test Vitest + giao diện nhập/kiểm tra/gợi ý cân bằng + lưu nháp & xuất/nhập JSON.
 - **Giai đoạn 2 (Hoàn thành):** Bản vẽ kỹ thuật 2D SVG (nhìn bên/trên, đường kích thước, zoom/pan) và xuất mẫu cắt xốp tỉ lệ 1:1 (cánh, trải phẳng thân trụ & mũi nón, vây đứng, chia trang A4/Letter có dấu căn góc & thước kiểm chuẩn 100 mm, xuất PDF/SVG/PNG). Lưu ý: khi in PDF cần chọn **Actual size / 100%** (không Fit to page) và kiểm tra lại thước 100 mm bằng thước thật.
-- **Giai đoạn 3 (Chờ xác nhận):** Mô hình 3D tham số bằng Three.js (OrbitControls, vỏ trong suốt, elevon/servo, đĩa cánh quạt, điểm CG/NP/MAC, xuất ảnh PNG/STL).
+- **Giai đoạn 3 (Hoàn thành):** Mô hình 3D tham số bằng Three.js (`LatheGeometry` thân, `ExtrudeGeometry` cánh có vát mép, vây đứng 0/1/2, đĩa cánh quạt, elevon bẻ góc lái ±25°, vỏ trong suốt, linh kiện kèm nhãn Sprite, quả cầu CG/NP, thanh MAC, lưới sàn 50 mm, 5 góc nhìn mẫu, chụp ảnh PNG và xuất STL vỏ ngoài để in 3D).
